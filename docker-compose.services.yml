@@ -1,0 +1,226 @@
+version: "3.9"
+
+services:
+  api-agents:
+    build:
+      context: .
+      dockerfile: docker/api_agents/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_HOST=
+      - OLLAMA_USER=
+      - OLLAMA_PASS=
+      - AGENT_VERBOSE=1  # Enable verbose logging for agent steps
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - QDRANT_COLLECTION=log_vectors
+      - FASTEMBED_CACHE=/app/.fastembed
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_DATABASE=default
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=clickhouse
+    volumes:
+      - fastembed-cache:/app/.fastembed
+    networks:
+      - app-net
+
+  data-preprocessing:
+    build:
+      context: .
+      dockerfile: docker/data_preprocessing/Dockerfile
+    volumes:
+      - ./datasets:/data/datasets:ro
+    environment:
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_DATABASE=default
+      - CLICKHOUSE_TABLE=parsed_logs
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - QDRANT_COLLECTION=log_vectors
+      - ENABLE_DB_SINK=false
+    command: >
+      python -m preprocessing.main
+      /data/datasets/raw/linux/Linux.log
+      --rate 10
+      --otel
+      --otel-endpoint http://otel-collector:4317
+      --otel-logs
+    networks:
+      - app-net
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel/collector-config.yaml:/etc/otel-collector-config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+    networks:
+      - app-net
+
+  otel-log-sink:
+    build:
+      context: .
+      dockerfile: docker/otel_log_sink/Dockerfile
+    environment:
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_DATABASE=default
+      - CLICKHOUSE_TABLE=parsed_logs
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=clickhouse
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - QDRANT_COLLECTION=log_vectors
+    ports:
+      - "4319:4319"
+    networks:
+      - app-net
+
+  # Loki removed - using ClickHouse for all logs
+  # loki:
+  #   image: grafana/loki:latest
+  #   command: -config.file=/etc/loki/local-config.yaml
+  #   ports:
+  #     - "3100:3100"
+  #   networks:
+  #     - app-net
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=grafana-clickhouse-datasource
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - clickhouse
+    networks:
+      - app-net
+
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:latest
+    ports:
+      - "3001:8080"
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    volumes:
+      - openwebui-data:/app/backend/data
+    networks:
+      - app-net
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    networks:
+      - app-net
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=clickhouse
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    networks:
+      - app-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - app-net
+
+  prometheus-pushgateway:
+    image: prom/pushgateway:latest
+    ports:
+      - "9091:9091"
+    networks:
+      - app-net
+
+  # cAdvisor doesn't work on macOS - using docker-stats-exporter instead
+  docker-stats-exporter:
+    image: wywywywy/docker_stats_exporter:latest
+    container_name: docker-stats-exporter
+    ports:
+      - "9487:9487"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - app-net
+    restart: unless-stopped
+
+  rag-evaluation:
+    build:
+      context: .
+      dockerfile: docker/evaluation/Dockerfile
+    environment:
+      # Database connections
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - QDRANT_COLLECTION=log_vectors
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_DATABASE=default
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=clickhouse
+      # Ollama for agent AND RAGAS evaluation
+      - OLLAMA_HOST=
+      - OLLAMA_USER=
+      - OLLAMA_PASS=
+      # Use Ollama for RAGAS (no OpenAI needed)
+      - RAGAS_LLM_PROVIDER=ollama
+      - RAGAS_LLM_MODEL=mistral:7b
+      # Prometheus
+      - PROMETHEUS_PUSHGATEWAY=prometheus-pushgateway:9091
+      # Evaluation config
+      - EVAL_NUM_SAMPLES=20
+      - EVAL_BATCH_SIZE=3
+      - EVAL_INTERVAL_HOURS=6
+    volumes:
+      - ./evaluation_results:/app/evaluation_results
+    command: python scheduled_evaluation.py
+    depends_on:
+      - qdrant
+      - clickhouse
+      - prometheus-pushgateway
+    networks:
+      - app-net
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+networks:
+  app-net:
+    name: mlops-app-net
+
+volumes:
+  qdrant-data:
+  clickhouse-data:
+  openwebui-data:
+  prometheus-data:
+  fastembed-cache:
+

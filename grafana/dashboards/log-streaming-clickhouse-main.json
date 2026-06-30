@@ -1,0 +1,674 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "id": 100,
+      "panels": [],
+      "title": "Key Performance Indicators",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "blue", "value": null}, {"color": "green", "value": 10000}, {"color": "yellow", "value": 50000}, {"color": "red", "value": 100000}]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 6, "w": 4, "x": 0, "y": 1},
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "pluginVersion": "11.0.0",
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT count(*) as value FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000)",
+          "refId": "A"
+        }
+      ],
+      "title": "Total Logs",
+      "description": "Total number of log entries ingested during the selected time range. This metric helps you understand the overall volume of log data being processed.",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 100}, {"color": "orange", "value": 500}]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 6, "w": 4, "x": 4, "y": 1},
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT countIf(level = 'WARNING') as value FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000)",
+          "refId": "A"
+        }
+      ],
+      "title": "Warnings",
+      "description": "Count of WARNING level logs. These indicate potential issues that don't prevent normal operation but should be monitored. Thresholds: Yellow at 100, Orange at 500.",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 10}, {"color": "red", "value": 50}]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 6, "w": 4, "x": 8, "y": 1},
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT countIf(level IN ('ERROR', 'FATAL')) as value FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000)",
+          "refId": "A"
+        }
+      ],
+      "title": "Errors",
+      "description": "Count of ERROR and FATAL level logs. These represent failures and critical issues requiring immediate attention. Thresholds: Orange at 10, Red at 50.",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 5}]
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "gridPos": {"h": 6, "w": 4, "x": 12, "y": 1},
+      "id": 4,
+      "options": {
+        "orientation": "auto",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT round(countIf(level IN ('ERROR', 'FATAL')) * 100.0 / nullIf(count(*), 0), 2) as value FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000)",
+          "refId": "A"
+        }
+      ],
+      "title": "Error Rate",
+      "description": "Percentage of logs that are ERROR or FATAL level. A healthy system typically has <1% error rate. High error rates indicate systemic issues.",
+      "type": "gauge"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "text", "value": null}]
+          },
+          "unit": "cps"
+        }
+      },
+      "gridPos": {"h": 6, "w": 4, "x": 16, "y": 1},
+      "id": 15,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT round(count(*) / nullIf(dateDiff('second', toDateTime($__from/1000), toDateTime($__to/1000)), 0), 2) as value FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000)",
+          "refId": "A"
+        }
+      ],
+      "title": "Ingestion Rate",
+      "description": "Average number of logs ingested per second during the selected time range. This metric indicates the throughput of your log collection pipeline.",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "text", "value": null}]
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 6, "w": 4, "x": 20, "y": 1},
+      "id": 16,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT count(DISTINCT splitByChar('/', source_file)[-1]) as value FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000)",
+          "refId": "A"
+        }
+      ],
+      "title": "Active Sources",
+      "description": "Number of unique log sources currently streaming data. Each source represents a different log file or application component.",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 7},
+      "id": 101,
+      "panels": [],
+      "title": "Time Series Analysis",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"lineWidth": 2, "fillOpacity": 20, "gradientMode": "opacity", "spanNulls": false},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 8},
+      "id": 5,
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["sum", "max", "mean"]},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT toStartOfMinute(timestamp) as time, count(*) as \"Logs per Minute\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY time ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Log Volume Over Time",
+      "description": "Time series showing the rate of log ingestion per minute. Spikes may indicate increased activity or issues. Use this to identify patterns and anomalies in log generation.",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"lineWidth": 2, "fillOpacity": 50, "gradientMode": "none", "stacking": {"mode": "normal"}},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "ERROR"}, "properties": [{"id": "color", "value": {"fixedColor": "dark-red", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "WARNING"}, "properties": [{"id": "color", "value": {"fixedColor": "dark-orange", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "INFO"}, "properties": [{"id": "color", "value": {"fixedColor": "dark-blue", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "DEBUG"}, "properties": [{"id": "color", "value": {"fixedColor": "dark-green", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "FATAL"}, "properties": [{"id": "color", "value": {"fixedColor": "dark-purple", "mode": "fixed"}}]}
+        ]
+      },
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 8},
+      "id": 17,
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["sum", "max"]},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT toStartOfMinute(timestamp) as time, level as \"Log Level\", count(*) as \"Log Count\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY time, level ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Stacked Log Levels Over Time",
+      "description": "Stacked area chart showing the distribution of log levels (INFO, DEBUG, WARNING, ERROR, etc.) over time. Helps visualize the severity composition of your logs and spot when error rates increase.",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"lineWidth": 2, "fillOpacity": 10},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "ERROR"}, "properties": [{"id": "color", "value": {"fixedColor": "red", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "WARNING"}, "properties": [{"id": "color", "value": {"fixedColor": "orange", "mode": "fixed"}}]},
+          {"matcher": {"id": "byName", "options": "FATAL"}, "properties": [{"id": "color", "value": {"fixedColor": "purple", "mode": "fixed"}}]}
+        ]
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 17},
+      "id": 7,
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["sum", "max"]},
+        "tooltip": {"mode": "multi"}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT toStartOfMinute(timestamp) as time, level as \"Severity\", count(*) as \"Issue Count\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) AND level IN ('ERROR', 'WARNING', 'FATAL') GROUP BY time, level ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Critical Issues Timeline",
+      "description": "Focused view of WARNING, ERROR, and FATAL logs over time. Use this to quickly identify when critical issues occurred and correlate them with other events.",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"hideFrom": {"tooltip": false, "viz": false, "legend": false}},
+          "mappings": []
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 17},
+      "id": 18,
+      "options": {
+        "calculate": false,
+        "cellGap": 2,
+        "cellValues": {"unit": "short"},
+        "color": {"exponent": 0.5, "fill": "dark-orange", "min": 0, "mode": "scheme", "reverse": false, "scale": "exponential", "scheme": "Spectral", "steps": 64},
+        "exemplars": {"color": "rgba(255,0,255,0.7)"},
+        "filterValues": {"le": 1e-9},
+        "legend": {"show": true},
+        "rowsFrame": {"layout": "auto"},
+        "tooltip": {"show": true, "yHistogram": false},
+        "yAxis": {"axisPlacement": "left", "reverse": false}
+      },
+      "pluginVersion": "11.0.0",
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT toStartOfInterval(timestamp, INTERVAL 10 MINUTE) as time, toHour(timestamp) as \"Hour of Day\", count(*) as \"Log Events\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY time, \"Hour of Day\" ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Activity Heatmap (Hourly Pattern)",
+      "description": "Heatmap visualization showing log activity patterns by hour of day. Darker colors indicate higher activity. Useful for identifying peak usage times and unusual activity patterns.",
+      "type": "heatmap"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 25},
+      "id": 102,
+      "panels": [],
+      "title": "Distribution & Breakdown",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "gridPos": {"h": 9, "w": 8, "x": 0, "y": 26},
+      "id": 6,
+      "options": {
+        "legend": {"displayMode": "table", "placement": "right", "values": ["value", "percent"], "calcs": []},
+        "pieType": "donut",
+        "tooltip": {"mode": "single"},
+        "displayLabels": ["percent"],
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT level as \"Severity Level\", count(*) as \"Total Logs\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY level ORDER BY \"Total Logs\" DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Log Levels Distribution",
+      "description": "Distribution of log severity levels as percentages. In a healthy system, INFO and DEBUG should dominate, with minimal ERROR/FATAL logs. UNKNOWN logs indicate unparsed messages.",
+      "type": "piechart"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "color": {"mode": "continuous-GrYlRd"}
+        }
+      },
+      "gridPos": {"h": 9, "w": 8, "x": 8, "y": 26},
+      "id": 8,
+      "options": {
+        "orientation": "horizontal",
+        "legend": {"displayMode": "hidden", "placement": "bottom"},
+        "xTickLabelRotation": 0,
+        "barRadius": 0.1,
+        "showValue": "always"
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT splitByChar('/', source_file)[-1] as \"Log Source\", count(*) as \"Total Log Entries\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY \"Log Source\" ORDER BY \"Total Log Entries\" DESC LIMIT 10",
+          "refId": "A"
+        }
+      ],
+      "title": "Top 10 Log Sources",
+      "description": "Horizontal bar chart ranking log sources by volume. Helps identify which components or applications are generating the most logs. Color intensity indicates volume.",
+      "type": "barchart"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "gridPos": {"h": 9, "w": 8, "x": 16, "y": 26},
+      "id": 19,
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "values": ["value", "percent"]},
+        "pieType": "pie",
+        "tooltip": {"mode": "single"},
+        "displayLabels": ["name", "percent"],
+        "reduceOptions": {"values": false, "calcs": ["lastNotNull"]}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT splitByChar('/', source_file)[-1] as \"Source File\", count(*) as \"Log Volume\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY \"Source File\" ORDER BY \"Log Volume\" DESC LIMIT 8",
+          "refId": "A"
+        }
+      ],
+      "title": "Source Distribution",
+      "description": "Pie chart showing the proportion of logs from each source file. Helps understand which log sources dominate your data and may need rate limiting or filtering.",
+      "type": "piechart"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 35},
+      "id": 103,
+      "panels": [],
+      "title": "Detailed Analysis",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"align": "left", "displayMode": "auto"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "count"}, "properties": [{"id": "custom.width", "value": 80}]},
+          {"matcher": {"id": "byName", "options": "level"}, "properties": [{"id": "custom.width", "value": 100}]}
+        ]
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 36},
+      "id": 20,
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"desc": true, "displayName": "count"}]
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT level as \"Severity\", substring(message, 1, 100) as \"Error Message\", count(*) as \"Occurrences\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) AND level IN ('ERROR', 'FATAL') GROUP BY level, \"Error Message\" ORDER BY \"Occurrences\" DESC LIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "title": "Top Error Messages",
+      "description": "Table showing the most frequently occurring ERROR and FATAL messages. Use this to identify recurring issues that need fixing. Click column headers to sort.",
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"align": "left", "displayMode": "color-background"},
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 100}, {"color": "orange", "value": 500}, {"color": "red", "value": 1000}]
+          }
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "source"}, "properties": [{"id": "custom.width", "value": 150}]},
+          {"matcher": {"id": "byName", "options": "level"}, "properties": [{"id": "custom.width", "value": 100}]}
+        ]
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 36},
+      "id": 21,
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"desc": true, "displayName": "errors"}]
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT splitByChar('/', source_file)[-1] as \"Source\", countIf(level IN ('ERROR', 'FATAL')) as \"Errors\", countIf(level = 'WARNING') as \"Warnings\", count(*) as \"Total Logs\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY \"Source\" ORDER BY \"Errors\" DESC, \"Warnings\" DESC LIMIT 15",
+          "refId": "A"
+        }
+      ],
+      "title": "Error & Warning Stats by Source",
+      "description": "Breakdown of errors and warnings grouped by log source. Color coding highlights sources with high error counts. Use this to pinpoint problematic components.",
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "color": {"mode": "continuous-BlYlRd"}
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 44},
+      "id": 22,
+      "options": {
+        "orientation": "horizontal",
+        "legend": {"displayMode": "hidden", "placement": "bottom"},
+        "xTickLabelRotation": 0,
+        "barRadius": 0.05,
+        "showValue": "always"
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT level as \"Severity Level\", countIf(level IN ('ERROR', 'FATAL', 'WARNING')) as \"Critical Issues\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) AND level IN ('ERROR', 'FATAL', 'WARNING') GROUP BY level ORDER BY \"Critical Issues\" DESC",
+          "refId": "A"
+        }
+      ],
+      "title": "Critical Severity Breakdown",
+      "description": "Bar chart comparing the counts of WARNING, ERROR, and FATAL logs. Color gradient from yellow to red indicates increasing severity. Helps prioritize which issues to address first.",
+      "type": "barchart"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"lineWidth": 1, "fillOpacity": 30, "pointSize": 5},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]},
+          "color": {"mode": "palette-classic"}
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 44},
+      "id": 23,
+      "options": {
+        "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["sum", "mean"]},
+        "tooltip": {"mode": "multi"}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT toStartOfInterval(timestamp, INTERVAL 5 MINUTE) as time, splitByChar('/', source_file)[-1] as \"Log Source\", count(*) as \"Logs per 5min\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) GROUP BY time, \"Log Source\" ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "title": "Log Stream by Source",
+      "description": "Multi-line time series showing log volume from each source over time. Each line represents a different log source. Useful for comparing activity across sources and identifying which are most active.",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 52},
+      "id": 104,
+      "panels": [],
+      "title": "Raw Logs",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"align": "left", "displayMode": "auto"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "level"}, "properties": [{"id": "custom.width", "value": 80}, {"id": "custom.displayMode", "value": "color-background"}]},
+          {"matcher": {"id": "byName", "options": "timestamp"}, "properties": [{"id": "custom.width", "value": 180}]},
+          {"matcher": {"id": "byName", "options": "source"}, "properties": [{"id": "custom.width", "value": 150}]}
+        ]
+      },
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 53},
+      "id": 9,
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"desc": true, "displayName": "timestamp"}],
+        "footer": {"show": true, "reducer": ["count"], "countRows": false}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT timestamp as \"Timestamp\", level as \"Level\", message as \"Log Message\", splitByChar('/', source_file)[-1] as \"Source\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) ORDER BY timestamp DESC LIMIT 200",
+          "refId": "A"
+        }
+      ],
+      "title": "Recent Logs (Last 200)",
+      "description": "Detailed table of the 200 most recent log entries. Columns: timestamp, severity level, message, and source. Click headers to sort. Level column is color-coded for quick scanning.",
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"align": "left", "displayMode": "color-background"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "transparent", "value": null}, {"color": "red", "value": 1}]}
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "level"}, "properties": [{"id": "custom.width", "value": 80}]},
+          {"matcher": {"id": "byName", "options": "timestamp"}, "properties": [{"id": "custom.width", "value": 180}]},
+          {"matcher": {"id": "byName", "options": "source"}, "properties": [{"id": "custom.width", "value": 150}]}
+        ]
+      },
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 63},
+      "id": 24,
+      "options": {
+        "showHeader": true,
+        "sortBy": [{"desc": true, "displayName": "timestamp"}],
+        "footer": {"show": true, "reducer": ["count"], "countRows": false}
+      },
+      "targets": [
+        {
+          "datasource": {"type": "grafana-clickhouse-datasource", "uid": "clickhouse"},
+          "format": 1,
+          "rawSql": "SELECT timestamp as \"Timestamp\", level as \"Severity\", message as \"Error/Warning Message\", splitByChar('/', source_file)[-1] as \"Source\" FROM default.parsed_logs WHERE timestamp >= toDateTime($__from/1000) AND timestamp <= toDateTime($__to/1000) AND level IN ('ERROR', 'FATAL', 'WARNING') ORDER BY timestamp DESC LIMIT 100",
+          "refId": "A"
+        }
+      ],
+      "title": "Critical Logs Only (Errors & Warnings)",
+      "description": "Filtered view showing only WARNING, ERROR, and FATAL logs. Background color-coding helps quickly identify the most severe issues. Use this for rapid troubleshooting."
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["logs", "clickhouse", "streaming", "enhanced"],
+  "templating": {"list": []},
+  "time": {"from": "now-1h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Log Streaming Analytics (ClickHouse)",
+  "uid": "log-streaming-main",
+  "version": 0,
+  "refresh": "30s"
+}

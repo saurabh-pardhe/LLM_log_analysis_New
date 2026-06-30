@@ -1,0 +1,58 @@
+# Optional: Docker Compose for evaluation service
+# Only use if you want to containerize evaluations
+
+version: "3.9"
+
+services:
+  evaluation:
+    build:
+      context: .
+      dockerfile: docker/evaluation/Dockerfile
+    environment:
+      # Database connections
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - QDRANT_COLLECTION=log_vectors
+      - CLICKHOUSE_HOST=clickhouse
+      - CLICKHOUSE_PORT=8123
+      - CLICKHOUSE_DATABASE=default
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=clickhouse
+      
+      # Ollama for agent AND RAGAS evaluation
+      - OLLAMA_HOST=
+      - OLLAMA_USER=
+      - OLLAMA_PASS=
+      
+      # Use Ollama for RAGAS (no OpenAI needed)
+      - RAGAS_LLM_PROVIDER=ollama
+      - RAGAS_LLM_MODEL=mistral:7b
+    
+    volumes:
+      # Mount for saving results
+      - ./evaluation_results:/app/evaluation_results
+      # Optional: mount source for development
+      # - ./src/evaluation:/app/src/evaluation
+    
+    networks:
+      - app-net
+    
+    # Don't run by default, use docker-compose run
+    profiles:
+      - evaluation
+    
+    depends_on:
+      - qdrant
+      - clickhouse
+
+networks:
+  app-net:
+    name: mlops-app-net
+    external: true
+
+# Usage:
+# docker-compose -f docker-compose.evaluation.yml run evaluation
+# or with custom args:
+# docker-compose -f docker-compose.evaluation.yml run evaluation \
+#   python run_evaluation.py --num-samples 50 --batch-size 5
+

@@ -1,0 +1,42 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+  attributes/loki:
+    actions:
+      - key: loki.resource.labels
+        action: insert
+        value: service.name
+      - key: loki.attribute.labels
+        action: insert
+        value: log.type,log.source.file
+
+exporters:
+  otlp_http/loki:
+    endpoint: http://loki:3100/otlp
+  otlp_http/log_sink:
+    endpoint: http://otel-log-sink:4319
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [attributes/loki, batch]
+      exporters: [otlp_http/loki, debug]
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug]
+

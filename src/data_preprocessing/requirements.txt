@@ -1,0 +1,6 @@
+# Keep track of required requirmnents for this packge. This practice can be later very valuable to easily containerize your service
+
+# OpenTelemetry (optional - for observability)
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+opentelemetry-exporter-otlp>=1.20.0

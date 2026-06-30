@@ -1,0 +1,116 @@
+╔══════════════════════════════════════════════════════════════════════╗
+║             MAKEFILE QUICK REFERENCE CARD                            ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ GETTING STARTED                                                      │
+└──────────────────────────────────────────────────────────────────────┘
+  make help                  Show all commands
+  make info                  Show endpoints and info
+  make check-deps            Check dependencies
+  make install               Install Python packages
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ QUICK WORKFLOWS                                                      │
+└──────────────────────────────────────────────────────────────────────┘
+  make dev                   Development setup (services only)
+  make prod                  Production setup (full pipeline)
+  make demo                  Quick demo (automated)
+  make quick-test            Quick end-to-end test
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ SERVICES                                                             │
+└──────────────────────────────────────────────────────────────────────┘
+  make services              Start core services
+  make services-full         Start all services + monitoring
+  make services-stop         Stop all services
+  make restart               Restart all services
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ STREAMERS (Interactive)                                              │
+└──────────────────────────────────────────────────────────────────────┘
+  make streamers-menu        📋 Interactive menu (RECOMMENDED)
+  make streamer-hdfs         Run HDFS streamer
+  make streamer-spark        Run Spark streamer
+  make streamer-linux        Run Linux streamer
+  make streamers-all         Run all streamers
+  make streamers-stop        Stop all streamers
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ EVALUATION                                                           │
+└──────────────────────────────────────────────────────────────────────┘
+  make evaluation-quick      Quick (5 samples, ~2 min)
+  make evaluation-once       Standard (20 samples)
+  make evaluation-full       Full (50 samples)
+  make evaluation-check      Verify setup
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ MONITORING & DASHBOARDS                                              │
+└──────────────────────────────────────────────────────────────────────┘
+  make monitoring            Start monitoring stack
+  make dashboard             Open Grafana (http://localhost:3000)
+  make prometheus            Open Prometheus (http://localhost:9090)
+  make status                Show service status
+  make logs-evaluation       View evaluation logs
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ TESTING & DEBUGGING                                                  │
+└──────────────────────────────────────────────────────────────────────┘
+  make test                  Test connectivity
+  make health                Check service health
+  make status                Show running services
+  make logs                  View all logs
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ CLEANUP                                                              │
+└──────────────────────────────────────────────────────────────────────┘
+  make clean-logs            Remove evaluation results
+  make clean-docker          Remove Docker volumes (⚠ careful!)
+  make pipeline-stop         Stop everything
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ TYPICAL WORKFLOWS                                                    │
+└──────────────────────────────────────────────────────────────────────┘
+
+  🎯 First Time Setup:
+     make check-deps
+     make install
+     make demo
+     make dashboard
+
+  💻 Daily Development:
+     make dev
+     make streamers-menu
+     make evaluation-quick
+     make dashboard
+
+  🚀 Production:
+     make prod
+     make status
+     make logs-evaluation
+
+  🧹 Cleanup:
+     make pipeline-stop
+     make clean-logs
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ USEFUL ENDPOINTS                                                     │
+└──────────────────────────────────────────────────────────────────────┘
+  Grafana:      http://localhost:3000
+  Prometheus:   http://localhost:9090
+  Qdrant:       http://localhost:6333
+  ClickHouse:   http://localhost:8123
+
+┌──────────────────────────────────────────────────────────────────────┐
+│ TIPS                                                                 │
+└──────────────────────────────────────────────────────────────────────┘
+  • Use TAB completion: source .make-completion.sh
+  • Use 'make streamers-menu' for interactive selection
+  • Check 'make status' to see what's running
+  • Use 'make logs-evaluation' to debug evaluation issues
+  • Read docs/MAKEFILE_GUIDE.md for detailed docs
+
+╔══════════════════════════════════════════════════════════════════════╗
+║ Help: make help  |  Info: make info  |  Docs: less docs/README.md
+╚══════════════════════════════════════════════════════════════════════╝
+

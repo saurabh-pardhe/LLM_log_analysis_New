@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mlops-log-preprocessing"
+version = "0.1.0"
+description = "Log streaming and preprocessing utilities with OpenTelemetry instrumentation"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "opentelemetry-api>=1.20.0",
+  "opentelemetry-sdk>=1.20.0",
+  "opentelemetry-exporter-otlp>=1.20.0",
+  "clickhouse-connect>=0.7.0",
+  "qdrant-client>=1.9.0",
+  "qdrant-client[fastembed]>=1.9.0",
+]
+
+[project.scripts]
+log-streamer = "preprocessing.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["preprocessing*"]
+

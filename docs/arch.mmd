@@ -1,0 +1,71 @@
+graph TD
+    subgraph INGESTION["Phase 1: Log Ingestion from LogHub"]
+        LH[("LogHub Datasets<br/>📦 HDFS (1.5GB)<br/>📦 Spark (2.6GB)<br/>📦 BGL (725MB)<br/>📦 Thunderbird (29GB)<br/>📦 Linux, Apache, etc.")]
+        
+        FS["File System Reader<br/>Read .log files<br/>Line-by-line streaming"]
+        
+        FB["Log Streamer<br/>(FluentBit / Filebeat)<br/>Converts to OTLP format<br/>Adds metadata"]
+        
+        LH -->|"Raw text files<br/>Various formats"| FS
+        FS -->|"Line-by-line stream"| FB
+        FB -->|"OTLP/gRPC<br/>Port 4317<br/>Structured records"| D
+    end
+
+    subgraph COLLECTION["Phase 2: Collection Layer (otel-collector:4317)"]
+        D["Receiver: OTLP/gRPC<br/>Accepts logs from streamer<br/>Validates schema"]
+        
+        D --> E["Processor Pipeline<br/>1️⃣ Batch (1000 logs)<br/>2️⃣ Filter (drop noise)<br/>3️⃣ Enrich (add timestamps)"]
+        
+        E --> G["Exporter: OTLP/HTTP<br/>Compress with gzip<br/>Send to sink"]
+    end
+
+    subgraph TRANSFORM["Phase 3: Transformation & Parsing (otel-log-sink:8002)"]
+        G -->|"POST /v1/logs<br/>Batched payload"| H["HTTP Endpoint<br/>Receives batch<br/>Decompress gzip"]
+        
+        H --> P["🔍 Log Parser Engine<br/>(Drain Algorithm)"]
+        
+        P --> P1["Step 1: Tokenization<br/>Split by whitespace<br/>Identify timestamps, IPs, numbers"]
+        
+        P1 --> P2["Step 2: Template Extraction<br/>Replace variables with &lt;*&gt;<br/>Build template library"]
+        
+        P2 --> P3["Step 3: Parameter Extraction<br/>Extract values from &lt;*&gt;<br/>Store as key-value pairs"]
+        
+        P3 --> P4["Step 4: Anomaly Detection<br/>Check against LogHub-2k<br/>Calculate template frequency"]
+        
+        P4 --> I{Router Logic<br/>Based on Analysis}
+        
+        I -->|"All Logs<br/>(Structured)"| J1["ClickHouse Writer<br/>Bulk INSERT<br/>parsed_logs table"]
+        
+        I -->|"Anomalies Only<br/>(Rare templates)"| K1["Embedding Generator<br/>text-embedding-3-small<br/>Vector: 1536 dims"]
+        
+        J1 --> J[("ClickHouse<br/>Columnar Storage<br/>Fields: template_id,<br/>parameters, timestamp,<br/>source_file")]
+        
+        K1 --> K2["Qdrant Writer<br/>Upsert vector + payload"]
+        K2 --> K[("Qdrant<br/>Vector Database<br/>Semantic search for<br/>anomalous patterns")]
+    end
+
+    subgraph QUERY["Phase 4: Analysis & Querying"]
+        J -.->|"SQL queries"| Q1["Query Interface<br/>1. Template frequency<br/>2. Parameter distribution<br/>3. Time-series analysis"]
+        
+        K -.->|"Vector search"| Q2["Anomaly Explorer<br/>1. Similar errors<br/>2. Novel patterns<br/>3. Clustering"]
+        
+        Q1 --> Q3["LangGraph Agent<br/>Natural language interface<br/>Cross-reference by template_id"]
+        Q2 --> Q3
+        
+        Q3 --> Q4["API Response<br/>/v1/chat/completions<br/>Insights & Visualizations"]
+    end
+
+    %% Styling
+    classDef lhStyle fill:#f43f5e,stroke:#9f1239,stroke-width:2px,color:#fff
+    classDef collectStyle fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef parseStyle fill:#8b5cf6,stroke:#6d28d9,stroke-width:2px,color:#fff
+    classDef sinkStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+    classDef dbStyle fill:#0ea5e9,stroke:#0369a1,stroke-width:3px,color:#fff
+    classDef queryStyle fill:#ec4899,stroke:#be185d,stroke-width:2px,color:#fff
+    
+    class LH,FS,FB lhStyle
+    class D,E,G collectStyle
+    class H,P,P1,P2,P3,P4,I sinkStyle
+    class J1,K1,K2 parseStyle
+    class J,K dbStyle
+    class Q1,Q2,Q3,Q4 queryStyle

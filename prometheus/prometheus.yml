@@ -1,0 +1,25 @@
+# Prometheus configuration for RAG evaluation metrics
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'rag-monitoring'
+
+# Scrape Prometheus Pushgateway for evaluation metrics
+scrape_configs:
+  - job_name: 'pushgateway'
+    honor_labels: true
+    static_configs:
+      - targets: ['prometheus-pushgateway:9091']
+  
+  - job_name: 'docker-stats'
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['docker-stats-exporter:9487']
+
+  # Optional: Scrape Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
